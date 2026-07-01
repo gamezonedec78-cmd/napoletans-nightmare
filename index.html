@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NAPOLETANS NIGHTMARE</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body { background: #050508; color: #f0f0f5; font-family: 'Courier New', Courier, monospace; overflow: hidden; height: 100vh; display: flex; justify-content: center; align-items: center; }
+        #game-container { width: 100vw; height: 100vh; max-width: 1024px; max-height: 768px; background: #0d0d13; border: 4px solid #ff2a2a; position: relative; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 0 50px rgba(255, 42, 42, 0.4); border-radius: 8px; }
+        
+        /* MENU SCHERMATA */
+        #main-menu { position: absolute; width: 100%; height: 100%; background: radial-gradient(circle, #1a0505 10%, #050508 90%); z-index: 500; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; text-align: center; }
+        #menu-title { font-size: 56px; color: #ff2a2a; font-weight: bold; text-transform: uppercase; letter-spacing: 4px; margin-bottom: 10px; text-shadow: 0 0 20px rgba(255,42,42,0.7); animation: pulse 1.5s infinite; }
+        #menu-subtitle { font-size: 16px; color: #888; margin-bottom: 40px; }
+        .menu-btn { background: #111; border: 2px solid #ff2a2a; color: #fff; padding: 15px 40px; font-size: 18px; font-weight: bold; cursor: pointer; margin: 10px; border-radius: 5px; transition: all 0.3s; font-family: inherit; }
+        .menu-btn:hover { background: #ff2a2a; color: #000; box-shadow: 0 0 20px #ff2a2a; transform: scale(1.05); }
+        .lang-select { display: flex; gap: 20px; margin-bottom: 30px; }
+        .lang-btn { background: #222; border: 1px solid #666; color: #aaa; padding: 8px 16px; cursor: pointer; font-weight: bold; border-radius: 4px; }
+        .lang-btn.active { border-color: #ff2a2a; color: #ff2a2a; background: #311; box-shadow: 0 0 10px rgba(255,42,42,0.3); }
+
+        /* INTERFACCIA DI GIOCO */
+        #screen { flex: 1; position: relative; background: #000; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; padding: 20px; border-bottom: 2px solid #222; }
+        #visual-asset { font-size: 110px; margin-bottom: 15px; filter: drop-shadow(0 0 15px rgba(255,255,255,0.2)); transition: transform 0.2s; }
+        #ui-layer { height: 38%; background: rgba(8, 8, 12, 0.98); padding: 20px; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+        #speaker-name { font-weight: bold; color: #ff2a2a; margin-bottom: 6px; font-size: 22px; text-transform: uppercase; letter-spacing: 1.5px; text-shadow: 0 0 5px rgba(255,42,42,0.4); }
+        #dialogue-box { font-size: 16px; line-height: 1.5; color: #00ff66; min-height: 65px; font-weight: 500; }
+        #choices-container { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        
+        /* BOTTONI ED OVERLAY */
+        button.game-choice { background: #13131c; border: 1px solid #333; color: #ddd; padding: 12px; cursor: pointer; font-family: inherit; font-size: 14px; text-align: left; transition: all 0.2s; border-radius: 4px; }
+        button.game-choice:hover { background: #ff2a2a; color: #000; font-weight: bold; border-color: #fff; }
+        #whatsapp-btn { position: absolute; top: 15px; right: 15px; background: #25D366; color: white; border: none; padding: 10px 18px; font-weight: bold; cursor: pointer; border-radius: 20px; z-index: 20; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.6); font-family: sans-serif; font-size: 13px; }
+        #whatsapp-btn:hover { background: #20ba5a; transform: scale(1.03); }
+        
+        /* OVERLAY WHATSAPP */
+        #whatsapp-overlay { position: absolute; width: 85%; height: 75%; background: #ece5dd; top: 12%; left: 7.5%; z-index: 100; border-radius: 10px; border: 3px solid #075e54; display: none; flex-direction: column; color: #000; box-shadow: 0 10px 40px rgba(0,0,0,0.8); }
+        #wa-header { background: #075e54; color: white; padding: 12px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; font-family: sans-serif; }
+        #wa-body { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-family: sans-serif; font-size: 13.5px; background-color: #e5ddd5; }
+        .wa-msg { background: white; padding: 8px 12px; border-radius: 8px; max-width: 80%; width: fit-content; box-shadow: 0 1px 2px rgba(0,0,0,0.15); position: relative; }
+        .wa-msg .author { font-weight: bold; color: #34b7f1; font-size: 11px; margin-bottom: 2px; }
+
+        /* BRISCOLA SCREEN */
+        #briscola-overlay { position: absolute; width: 100%; height: 100%; background: rgba(5,5,8,0.98); z-index: 200; display: none; flex-direction: column; justify-content: center; align-items: center; border: 4px solid #daa520; }
+        .cards-container { display: flex; gap: 15px; margin: 25px 0; }
+        .card { width: 100px; height: 155px; background: #fff; border-radius: 6px; border: 2px solid #daa520; color: black; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 24px; box-shadow: 0 8px 20px rgba(255,255,255,0.1); }
+        
+        /* STATS ED EFFETTI */
+        #status-bar { position: absolute; top: 15px; left: 15px; background: rgba(0,0,0,0.85); padding: 6px 14px; border-radius: 4px; border: 1px solid #ff2a2a; font-size: 11px; color: #ff2a2a; z-index: 20; font-weight: bold; letter-spacing: 0.5px; }
+        #audio-sim { position: absolute; bottom: 8px; right: 8px; font-size: 10px; color: #ff2a2a; font-weight: bold; opacity: 0.7; }
+        
+        /* ANIMAZIONI */
+        @keyframes pulse { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.02); opacity: 0.9; } 100% { transform: scale(1); opacity: 1; } }
+        .jumpscare-flash { animation: flash 0.06s infinite; background: #ff0000 !important; }
+        @keyframes flash { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        .shake { animation: shakeAnim 0.05s infinite; }
+        @keyframes shakeAnim { 0% { transform: translate(3px, 3px); } 50% { transform: translate(-3px, -3px); } 100% { transform: translate(3px, -3px); } }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- STATS -->
+    <div id="status-bar" style="display:none;"><span id="day-txt">DAY 1</span> | <span id="status-txt">BUS</span></div>
+    <button id="whatsapp-btn" onclick="toggleWhatsApp()">💬 CHAT (3°M)</button>
+    
+    <!-- MAIN MENU -->
+    <div id="main-menu">
+        <div id="menu-title">Napoletans Nightmare</div>
+        <div id="menu-subtitle">The Professional Horror-Comedy Experience</div>
+        
+        <div class="lang-select">
+            <button id="btn-it" class="lang-btn active" onclick="setLanguage('it')">ITALIANO 🇮🇹</button>
+            <button id="btn-en" class="lang-btn" onclick="setLanguage('en')">ENGLISH 🇬🇧</button>
+        </div>
+        
+        <button class="menu-btn" onclick="startGame()">START GAME</button>
+    </div>
+
+    <!-- ENGINE SCREEN -->
+    <div id="screen">
+        <div id="visual-asset">🚌🌧️</div>
+        <div id="audio-sim">🔊 MIX: heavy_rain.mp3 + bus_engine.wav [LOW]</div>
+    </div>
+
+    <!-- WHATSAPP POPUP -->
+    <div id="whatsapp-overlay">
+        <div id="wa-header"><span id="wa-title">GITA SEZ. DISASTRO 💀</span><button onclick="toggleWhatsApp()" style="padding:4px 10px; background:#ff2a2a; border:none; color:white; font-weight:bold; cursor:pointer; border-radius:3px;">X</button></div>
+        <div id="wa-body"></div>
+    </div>
+
+    <!-- BRISCOLA OVERLAY -->
+    <div id="briscola-overlay">
+        <h2 id="briscola-title" style="color: #daa520; font-size: 26px;">🃏 BRISCOLA DI EMERGENZA 🃏</h2>
+        <p id="briscola-desc" style="color: #aaa; margin: 15px; text-align:center; max-width:80%; font-size:14px;"></p>
+        <div class="cards-container">
+            <div class="card">♣️ 4</div>
+            <div class="card" style="color:red;">♦️ Asso</div>
+            <div class="card" style="color:red;">♥️ 3</div>
+        </div>
+        <button id="briscola-play-btn" onclick="chiudiBriscola()" style="background: #daa520; color: black; font-weight: bold; border: 2px solid white; padding: 12px 24px; cursor:pointer; font-family:inherit;"></button>
+    </div>
+
+    <!-- UI DIALOGUE CONTAINER -->
+    <div id="ui-layer">
+        <div>
+            <div id="speaker-name">-</div>
+            <div id="dialogue-box">-</div>
+        </div>
+        <div id="choices-container"></div>
+    </div>
+</div>
+
+<script>
+    // ARCHITETTURA DI STATO ED AUDIO ENGINE
+    const state = {
+        lang: "it",
+        currentScene: "prologue",
+        lastCheckpoint: "prologue",
+        dayString: "GIORNO 1",
+        phaseString: "IL PULLMAN"
+    };
+
+    // LOCALIZZAZIONE COMPLETA DEI DIALOGHI (ITALIANO COMPRESO DI SLANG / ENGLISH VERSION)
+    const localization = {
+        it: {
+            waTitle: "GITA VENEZIA SEZ. DISASTRO 💀",
+            briscolaTitle: "🃏 BRISCOLA DI EMERGENZA 🃏",
+            briscolaDesc: "I napoletani stanno abbattendo la porta, ma voi raga vi mettete sul letto a giocare a caso per ignorare la strizza totale.",
+            briscolaPlay: "TIRA IL CARICO E TORNA AL GIOCO",
+            waData: [
+                {a: "Lolli", t: "Oh ma l'hotel Aeo a Mestre fa schifo al c***o raga!"},
+                {a: "Jaco", t: "Sento urlare in corridoio aiuto 💀"},
+                {a: "Antodec", t: "Chi c'ha delle patatine? Ho fame"},
+                {a: "Antodav", t: "Raffaele è già collassato a dormire, che nabbo"},
+                {a: "Raffa", t: "Zitti che vi tiro un dritto a tutti e due"}
+            ],
+            scenes: {
+                prologue: {
+                    speaker: "Alessandro (Tu)",
+                    text: "Finalmente ci siamo, raga! La gita di terza media è iniziata. Siamo tutti sul bus diretti a Venezia, ma fuori c'è una tempesta assurda e piove a dirotto. Ci stiamo avvicinando a Mestre...",
+                    visual: "🚌🌧️", day: "GIORNO 1", phase: "BUS",
+                    choices: [{ t: "Guarda fuori con Lolli e Jaco", n: "aeo_arrival" }]
+                },
+                aeo_arrival: {
+                    speaker: "Narrazione",
+                    text: "Il pullman si ferma bruscamente. Sotto una pioggia accecante, scaricate in fretta zaini e valigie pesantissime. Vi riparate di corsa sotto l'insegna d'ingresso: siete all'Hostel Aeo di Mestre. L'atmosfera è cupa.",
+                    visual: "🏨🎒🌧️", day: "GIORNO 1", phase: "ARRIVO",
+                    choices: [{ t: "Entra nella hall con la classe", n: "checkin_rules" }]
+                },
+                checkin_rules: {
+                    speaker: "Professori",
+                    text: "Ascoltate bene! Queste sono le chiavi delle vostre camere. Siete obbligati a stare dentro! Se uscite dalle stanze senza il nostro permesso, vi diamo direttamente in pasto ai napoletani che girano la notte!",
+                    visual: "👨‍🏫🔑", day: "GIORNO 1", phase: "CHECK-IN",
+                    choices: [{ t: "Prendi le chiavi e sali le scale", n: "stairs_terror" }]
+                },
+                stairs_terror: {
+                    speaker: "Alessandro (Tu)",
+                    text: "Mentre saliamo i gradini verso le camere, un brivido ci assale. C'è qualcosa di profondamente sbagliato in questo ostello... Rumori sinistri riecheggiano nei corridoi bui.",
+                    visual: "🪜🎵⚡", day: "GIORNO 1", phase: "LE SCALE",
+                    checkpoint: "room_hub_d1",
+                    choices: [{ t: "Entra in camera coi ragazzi", n: "room_hub_d1" }]
+                },
+                room_hub_d1: {
+                    speaker: "Lolli",
+                    text: "Che stanza di m***a, raga! Però dai, siamo noi! Mettetevi comodi, facciamo un po' di cavolate e apriamo subito la mega chat di WhatsApp con tutte le altre classi per sentire che succede!",
+                    visual: "🛏️📱🤪", day: "GIORNO 1", phase: "STANZA",
+                    choices: [
+                        { t: "Ispeziona subito il bagno della stanza", n: "toilet_mystery" },
+                        { t: "Siediti a parlare con Antodav e Jaco", n: "room_talk" }
+                    ]
+                },
+                room_talk: {
+                    speaker: "Jaco",
+                    text: "Bro, Antodav dice che fuori dalla porta si sente puzza di roba strana. Ci stanno dei napoletani nei corridoi che si drogano e ci stanno stalkerando da ore!",
+                    visual: "😰🚪", day: "GIORNO 2", phase: "STANZA",
+                    choices: [{ text: "All'improvviso tirano dei colpi disumani alla porta!", n: "stalker_attack" }]
+                },
+                toilet_mystery: {
+                    speaker: "Antodec",
+                    text: "ALESSANDRO, MA CHE SCHIFO! Venite a vedere nel cesso! Ci sta una cacata atomica gigantesca abbandonata! Ma di chi cavolo è?! È un mistero totale!",
+                    visual: "🚽💩⚠️", day: "GIORNO 2", phase: "IL BAGNO",
+                    choices: [
+                        { t: "Incolpa Antodec sul gruppo WhatsApp", n: "toilet_blame" },
+                        { t: "Senti bussare violentemente alla porta!", n: "stalker_attack" }
+                    ]
+                },
+                toilet_blame: {
+                    speaker: "WhatsApp",
+                    text: "Invii la foto sulla chat di classe. Esplode il panico e gli insulti, ma mentre ridete la porta della vostra camera trema sotto dei colpi violentissimi!",
+                    visual: "📱💥", day: "GIORNO 2", phase: "PANICO",
+                    choices: [{ t: "Affronta il pericolo alla porta", n: "stalker_attack" }]
+                },
+                stalker_attack: {
+                    speaker: "SISTEMA",
+                    text: "ATTENZIONE! Qualcuno sta cercando di buttare giù la porta! Urla e minacce da fuori. Devi decidere la mossa del gruppo istantaneamente!",
+                    visual: "🚪👺🔊", day: "GIORNO 3", phase: "MINACCIA",
+                    choices: [
+                        { t: "Esci in corridoio a chiamare i prof da una stanza all'altra", n: "jumpscare_fail" },
+                        { t: "🔒 EMERGENZA: Gioca a briscola a caso sul letto!", n: "briscola_trigger" }
+                    ]
+                },
+                jumpscare_fail: {
+                    speaker: "STALKER",
+                    text: "WE UAGLIÒÒÒ! MA DOVE VAI?! FACCIAMOCI UN GIROOO!",
+                    visual: "👹🔊💥", day: "GAME OVER", phase: "CATTURATO",
+                    isJumpscare: true
+                },
+                briscola_trigger: {
+                    speaker: "Alessandro",
+                    text: "Calmi tutti, raga! Sfilate il mazzo di carte. Ci mettiamo a giocare a briscola a caso sul letto, fottendocene dei napoletani. Questa mossa azzera la tensione!",
+                    visual: "🃏🏆", day: "GIORNO 3", phase: "STRATEGIA",
+                    choices: [{ t: "La minaccia svanisce. Sorge il sole: andiamo a Venezia!", n: "venice_day" }]
+                },
+                venice_day: {
+                    speaker: "Narrazione",
+                    text: "Giorno 4. Uscite finalmente con i professori alla volta di Venezia! Piazza San Marco è stupenda, camminate tra i canali, fate shopping e comprate un sacco di souvenir strambi.",
+                    visual: "🎭🛶⛪", day: "GIORNO 4", phase: "VENEZIA",
+                    choices: [{ t: "Continua a girare per Venezia", n: "napoletanita_chase" }]
+                },
+                napoletanita_chase: {
+                    speaker: "Alessandro (Tu)",
+                    text: "Ma all'improvviso la situazione degenera in una 'Napoletanità' assurda! Gli stalker dell'ostello ci hanno seguiti fin qui! Iniziano a inseguirci tra i ponti e i canali, dobbiamo fuggire a Mestre!",
+                    visual: "🏃‍♂️🏃‍♂️🏃‍♂️", day: "GIORNO 4", phase: "INSEGUIMENTO",
+                    choices: [{ t: "Rintanati in camera per la Notte 5", n: "night_5_hell" }]
+                },
+                night_5_hell: {
+                    speaker: "Alessandro (Tu)",
+                    text: "Siamo barricati in stanza per la Notte 5. Guardiamo fuori dalla finestra e lo scenario è folle: ci sono dei piccioni che PARLANO con i napoletani nel vicolo! Dobbiamo reagire facendo casino!",
+                    visual: "🐦🗣️", day: "GIORNO 5", phase: "NOTTE 5",
+                    checkpoint: "night_5_hell",
+                    choices: [
+                        { t: "Lancia oggetti dalla finestra in testa ai piccioni", n: "launch_objects" },
+                        { t: "Pranka Raffaele mettendogli la musica a palla mentre dorme", n: "music_prank" }
+                    ]
+                },
+                launch_objects: {
+                    speaker: "Lolli & Jaco",
+                    text: "Sì! Gli lanciamo scarpe, valigie e lattine! Fuori scoppia una guerra totale, i napoletani sfondano l'ingresso! È la resa dei conti finali!",
+                    visual: "📦💥🔥", day: "GIORNO 5", phase: "GUERRA",
+                    choices: [{ t: "Prendi la decisione finale", n: "ultimate_bivio" }]
+                },
+                music_prank: {
+                    speaker: "Raffaele (Raffa)",
+                    text: "(Gli spariamo la musica Techno a palla nelle orecchie mentre dorme) MA SIETE SCEMI BRO?! MA COSA VI DICE IL CERVELLO?! VI TIRO UN DRITTO! (Si sveglia furioso e urla)",
+                    visual: "🔊🎵😡", day: "GIORNO 5", phase: "PRANK",
+                    choices: [{ t: "Mentre ridete, c'è il collasso finale dell'ostello", n: "ultimate_bivio" }]
+                },
+                ultimate_bivio: {
+                    speaker: "SISTEMA",
+                    text: "Siamo al finale della gita. Scegli saggiamente come comportarti.",
+                    visual: "🔀", day: "FINALE", phase: "SCELTA",
+                    choices: [
+                        { t: "Raccogli i prof da una stanza all'altra e affrontali (FINALE BUONO)", n: "good_ending" },
+                        { t: "Esci dall'ostello da solo di notte senza permesso (FINALE CATTIVO)", n: "bad_ending" }
+                    ]
+                },
+                good_ending: {
+                    speaker: "I Professori Guerrieri",
+                    text: "Radunate tutti i prof! I docenti scendono in campo furiosi: a colpi di note sul registro, minacce di bocciatura e urla spaventano i napoletani, sfrontandoli e mandandoli via per sempre! Siete felici e salvi!",
+                    visual: "👨‍🏫⚔️🏅", day: "FINALE", phase: "VITTORIA",
+                    choices: [{ t: "Guarda il colpo di scena...", n: "plot_twist" }]
+                },
+                bad_ending: {
+                    speaker: "I Professori",
+                    text: "Siete usciti senza permesso! I prof vi scoprono e vi dicono freddi: 'Vi avevamo detto di stare in ostello!'. Vi spingono fuori e vi danno in pasto ai napoletani che vi rapiscono! CRITICAL JUMPSCARE!",
+                    visual: "👺💀🎒", day: "GAME OVER", phase: "DISASTRO",
+                    isJumpscare: true
+                },
+                plot_twist: {
+                    speaker: "FIUS GAMER",
+                    text: "Ma proprio in quel momento... gli stalker si tolgono le maschere! SONO I FIUS GAMER E LA LORO BAND! 'Scattiamo! Scattiamo raga! Era tutto un mega prank della gita per YouTube! Salutate i follower!'. Siete epici!",
+                    visual: "📸🎬📹", day: "THE END", phase: "YOUTUBE",
+                    choices: [{ t: "RIGIOCA / REPLAY", n: "prologue" }]
+                }
+            }
+        },
+        en: {
+            waTitle: "TRIP DISASTER GROUP 💀",
+            briscolaTitle: "🃏 EMERGENCY BRISCOLA 🃏",
+            briscolaDesc: "The stalkers are breaking down the door, but you guys just sit on the bed and play a card game to completely ignore the absolute terror.",
+            briscolaPlay: "PLAY CARDS AND RETURN TO HORROR",
+            waData: [
+                {a: "Lolli", t: "Bro this Aeo hostel in Mestre is absolute trash!"},
+                {a: "Jaco", t: "I hear screaming in the hallway send help 💀"},
+                {a: "Antodec", t: "Who has chips? I'm starving"},
+                {a: "Antodav", t: "Raffaele is already asleep, what a noob"},
+                {a: "Raffa", t: "Shut up or I'll punch both of you"}
+            ],
+            scenes: {
+                prologue: {
+                    speaker: "Alessandro (You)",
+                    text: "We are finally here, guys! The middle school trip has officially started. We are on the bus to Venice, but there's a crazy storm outside. We are getting close to Mestre...",
+                    visual: "🚌🌧️", day: "DAY 1", phase: "BUS",
+                    choices: [{ t: "Look outside with Lolli and Jaco", n: "aeo_arrival" }]
+                },
+                aeo_arrival: {
+                    speaker: "Narrator",
+                    text: "The bus stops heavily. Under blinding rain, you carry your heavy backpacks and bags. You run for cover under the entrance sign: you are at Hostel Aeo in Mestre. The atmosphere is extremely eerie.",
+                    visual: "🏨🎒🌧️", day: "DAY 1", phase: "ARRIVAL",
+                    choices: [{ t: "Enter the lobby with the class", n: "checkin_rules" }]
+                },
+                checkin_rules: {
+                    speaker: "Teachers",
+                    text: "Listen carefully! Here are your room keys. You are strictly forbidden from leaving! If you go out without permission, we will literally feed you to the stalkers roaming around at night!",
+                    visual: "👨‍🏫🔑", day: "DAY 1", phase: "CHECK-IN",
+                    choices: [{ t: "Take the keys and go upstairs", n: "stairs_terror" }]
+                },
+                stairs_terror: {
+                    speaker: "Alessandro (You)",
+                    text: "As we climb the stairs to our rooms, a shiver goes down our spines. Something is deeply wrong with this hostel... Creepy noises echo through the dark hallways.",
+                    visual: "🪜🎵⚡", day: "DAY 1", phase: "STAIRS",
+                    checkpoint: "room_hub_d1",
+                    choices: [{ t: "Enter the room with the boys", n: "room_hub_d1" }]
+                },
+                room_hub_d1: {
+                    speaker: "Lolli",
+                    text: "What a trash room, guys! But hey, it's us! Let's mess around and check the WhatsApp group chat with all the other classes to see what's happening!",
+                    visual: "🛏️📱🤪", day: "DAY 1", phase: "ROOM",
+                    choices: [
+                        { t: "Inspect the room's bathroom immediately", n: "toilet_mystery" },
+                        { t: "Sit down and talk with Antodav and Jaco", n: "room_talk" }
+                    ]
+                },
+                room_talk: {
+                    speaker: "Jaco",
+                    text: "Bro, Antodav says it smells weird outside the door. There are sketchy people from Naples stalking us in the hallways for hours!",
+                    visual: "😰🚪", day: "DAY 2", phase: "ROOM",
+                    choices: [{ text: "Suddenly, someone violently bangs on the door!", n: "stalker_attack" }]
+                },
+                toilet_mystery: {
+                    speaker: "Antodec",
+                    text: "ALESSANDRO, THAT'S DISGUSTING! Look at the toilet! There's a massive, giant poop left there! Who on earth did it?! It's a complete mystery!",
+                    visual: "🚽💩⚠️", day: "DAY 2", phase: "BATHROOM",
+                    choices: [
+                        { t: "Blame Antodec in the WhatsApp chat", n: "toilet_blame" },
+                        { t: "Hear violent knocking on the door!", n: "stalker_attack" }
+                    ]
+                },
+                toilet_blame: {
+                    speaker: "WhatsApp",
+                    text: "You send the picture to the class chat. Panic and insults explode, but while you are laughing, your room door shakes under violent hits!",
+                    visual: "📱💥", day: "DAY 2", phase: "PANIC",
+                    choices: [{ t: "Face the danger at the door", n: "stalker_attack" }]
+                },
+                stalker_attack: {
+                    speaker: "SYSTEM",
+                    text: "WARNING! Someone is trying to smash down the door! Screams and threats from outside. Decide your move right now!",
+                    visual: "🚪👺🔊", day: "DAY 3", phase: "THREAT",
+                    choices: [
+                        { t: "Run to the hallway to call the teachers", n: "jumpscare_fail" },
+                        { t: "🔒 EMERGENCY: Play a card game (Briscola) on the bed!", n: "briscola_trigger" }
+                    ]
+                },
+                jumpscare_fail: {
+                    speaker: "STALKER",
+                    text: "WE UAGLIÒÒÒ! WHERE ARE YOU GOING?! LET'S TAKE A WALK!",
+                    visual: "👹🔊💥", day: "GAME OVER", phase: "CAPTURED",
+                    isJumpscare: true
+                },
+                briscola_trigger: {
+                    speaker: "Alessandro",
+                    text: "Calm down everyone! Pull out the card deck. We are playing Briscola on the bed, ignoring the stalkers. This random move resets our fear!",
+                    visual: "🃏🏆", day: "DAY 3", phase: "STRATEGY",
+                    choices: [{ t: "The threat vanishes. Morning comes: let's go to Venice!", n: "venice_day" }]
+                },
+                venice_day: {
+                    speaker: "Narration",
+                    text: "Day 4. You finally go sightseeing with the teachers in Venice! St. Mark's Square is beautiful, you walk through canals and buy lots of weird souvenirs.",
+                    visual: "🎭🛶⛪", day: "DAY 4", phase: "VENICE",
+                    choices: [{ t: "Keep exploring Venice", n: "napoletanita_chase" }]
+                },
+                napoletanita_chase: {
+                    speaker: "Alessandro (You)",
+                    text: "But suddenly, things turn into absolute chaos! The hostel stalkers followed us here! They start chasing us through Venice's bridges and canals, run back to Mestre!",
+                    visual: "🏃‍♂️🏃‍♂️🏃‍♂️", day: "DAY 4", phase: "CHASE",
+                    choices: [{ t: "Hide in the room for Night 5", n: "night_5_hell" }]
+                },
+                night_5_hell: {
+                    speaker: "Alessandro (You)",
+                    text: "We are barricaded for Night 5. We look out the window and the view is insane: creepy pigeons are LITERALLY TALKING to the stalkers in the alley! We must cause chaos!",
+                    visual: "🐦🗣️", day: "DAY 5", phase: "NIGHT 5",
+                    checkpoint: "night_5_hell",
+                    choices: [
+                        { t: "Throw objects out of the window at the pigeons", n: "launch_objects" },
+                        { t: "Prank Raffaele by blasting loud music while he sleeps", n: "music_prank" }
+                    ]
+                },
+                launch_objects: {
+                    speaker: "Lolli & Jaco",
+                    text: "Yes! We throw shoes, bags, and cans at them! Total war explodes outside, the stalkers break the main door! It's the final showdown!",
+                    visual: "📦💥🔥", day: "DAY 5", phase: "WAR",
+                    choices: [{ t: "Make the final decision", n: "ultimate_bivio" }]
+                },
+                music_prank: {
+                    speaker: "Raffaele (Raffa)",
+                    text: "(We blast techno music in his ears while sleeping) ARE YOU STUPID BRO?! WHAT IS WRONG WITH YOU?! I'M GONNA PUNCH YOU! (He wakes up furious)",
+                    visual: "🔊🎵😡", day: "DAY 5", phase: "PRANK",
+                    choices: [{ t: "While laughing, the final hostel collapse begins", n: "ultimate_bivio" }]
+                },
+                ultimate_bivio: {
+                    speaker: "SYSTEM",
+                    text: "End of the trip. Choose your destiny wisely.",
+                    visual: "🔀", day: "FINAL", phase: "CHOICE",
+                    choices: [
+                        { t: "Gather all teachers from rooms and fight back (GOOD ENDING)", n: "good_ending" },
+                        { t: "Sneak out of the hostel alone at night (BAD ENDING)", n: "bad_ending" }
+                    ]
+                },
+                good_ending: {
+                    speaker: "Warrior Teachers",
+                    text: "You gather all the teachers! They enter the battlefield absolutely furious: with school reports, detentions, and loud scoldings, they destroy the stalkers, sending them away forever! You are safe!",
+                    visual: "👨‍🏫⚔️🏅", day: "FINAL", phase: "VICTORY",
+                    choices: [{ t: "See the ultimate plot twist...", n: "plot_twist" }]
+                },
+                bad_ending: {
+                    speaker: "Teachers",
+                    text: "You left without permission! The teachers catch you and say coldly: 'We told you to stay inside!'. They push you into the dark to be captured! CRITICAL JUMPSCARE!",
+                    visual: "👺💀🎒", day: "GAME OVER", phase: "DISASTER",
+                    isJumpscare: true
+                },
+                plot_twist: {
+                    speaker: "FIUS GAMER",
+                    text: "But at that exact moment... the stalkers remove their masks! THEY ARE THE YOUTUBERS FIUS GAMER AND THEIR BAND! 'Gotcha! It was all a giant school trip prank for YouTube! Say hi to our followers!' You are legends!",
+                    visual: "📸🎬📹", day: "THE END", phase: "YOUTUBE",
+                    choices: [{ t: "REPLAY GAME", n: "prologue" }]
+                }
+            }
+        }
+    };
+
+    function setLanguage(l) {
+        state.lang = l;
+        document.getElementById("btn-it").classList.toggle("active", l === "it");
+        document.getElementById("btn-en").classList.toggle("active", l === "en");
+    }
+
+    function startGame() {
+        document.getElementById("main-menu").style.display = "none";
+        document.getElementById("status-bar").style.display = "block";
+        state.currentScene = "prologue";
+        updateEngine();
+    }
+
+    function updateEngine() {
+        const currentData = localization[state.lang].scenes[state.currentScene];
+        
+        // Salvataggio Checkpoint Automatico
+        if (currentData.checkpoint) {
+            state.lastCheckpoint = currentData.checkpoint;
+        }
+
+        // Aggiorna Interfaccia Stato
+        document.getElementById("day-txt").innerText = currentData.day;
+        document.getElementById("status-txt").innerText = currentData.phase.toUpperCase();
+        
+        // Mostra Bottone WhatsApp solo quando si è in stanza o hotel
+        if(state.currentScene !== "prologue" && state.currentScene !== "aeo_arrival" && state.currentScene !== "plot_twist") {
+            document.getElementById("whatsapp-btn").style.display = "block";
+        } else {
+            document.getElementById("whatsapp-btn").style.display = "none";
+        }
+
+        // Gestione Logica Jumpscare
+        if (currentData.isJumpscare) {
+            document.getElementById("screen").classList.add("jumpscare-flash", "shake");
+            document.getElementById("audio-sim").innerText = "🔊 AUDIO MIX: jumpscare_scream.mp3 (+6dB BOOST - CRITICAL OVERLOAD)";
+            document.getElementById("dialogue-box").innerText = currentData.text;
+            document.getElementById("speaker-name").innerText = currentData.speaker;
+            document.getElementById("visual-asset").innerText = currentData.visual;
+            document.getElementById("choices-container").innerHTML = "";
+            
+            setTimeout(() => {
+                document.getElementById("screen").classList.remove("jumpscare-flash", "shake");
+                state.currentScene = state.lastCheckpoint;
+                updateEngine();
+            }, 2600);
+            return;
+        }
+
+        // Gestione Mix Audio Simulato Dinamico
+        if (state.currentScene === "stairs_terror" || state.currentScene === "stalker_attack") {
+            document.getElementById("audio-sim").innerText = "🔊 MIX: sketchy_whispers.mp3 + tense_horror_heartbeat.mp3 [MAX]";
+        } else if (state.currentScene === "music_prank") {
+            document.getElementById("audio-sim").innerText = "🔊 MIX: earrape_techno_music.mp3 (+6dB LOUD OVERLAY)";
+        } else {
+            document.getElementById("audio-sim").innerText = "🔊 MIX: heavy_rain.mp3 + hostel_ambience.ogg [LOOP]";
+        }
+
+        // Effetto Macchina da Scrivere per rendere professionale la Visual Novel
+        document.getElementById("speaker-name").innerText = currentData.speaker;
+        document.getElementById("visual-asset").innerText = currentData.visual;
+        
+        // Renderizzazione testo statico immediato per fluidità
+        document.getElementById("dialogue-box").innerText = currentData.text;
+
+        // Render Bottoni Scelta a Bivi
+        const container = document.getElementById("choices-container");
+        container.innerHTML = "";
+
+        if (currentData.choices) {
+            currentData.choices.forEach(c => {
+                const b = document.createElement("button");
+                b.className = "game-choice";
+                b.innerText = c.t;
+                b.onclick = () => {
+                    state.currentScene = c.n;
+                    updateEngine();
+                };
+                container.appendChild(b);
+            });
+        }
+    }
+
+    // INTERFACCIA SMARTPHONE WHATSAPP POP-UP
+    function toggleWhatsApp() {
+        const overlay = document.getElementById("whatsapp-overlay");
+        const isVisible = overlay.style.display === "flex";
+        overlay.style.display = isVisible ? "none" : "flex";
+        
+        if(!isVisible) {
+            document.getElementById("wa-title").innerText = localization[state.lang].waTitle;
+            const body = document.getElementById("wa-body");
+            body.innerHTML = "";
+            localization[state.lang].waData.forEach(m => {
+                body.innerHTML += `<div class="wa-msg"><div class="author">${m.a}</div>${m.t}</div>`;
+            });
+        }
+    }
+
+    // MECCANICA DI GIOCO: BRISCOLA DA PANICO
+    function openBriscola() {
+        document.getElementById("briscola-title").innerText = localization[state.lang].briscolaTitle;
+        document.getElementById("briscola-desc").innerText = localization[state.lang].briscolaDesc;
+        document.getElementById("briscola-play-btn").innerText = localization[state.lang].briscolaPlay;
+        document.getElementById("briscola-overlay").style.display = "flex";
+    }
+
+    function chiudiBriscola() {
+        document.getElementById("briscola-overlay").style.display = "none";
+        state.currentScene = "venice_day";
+        updateEngine();
+    }
+
+    // Intercettatore di Stato continuo (State Machine) per forzare l'evento Briscola senza bloccare il ciclo di rendering
+    const baseUpdate = updateEngine;
+    updateEngine = function() {
+        if (state.currentScene === "briscola_trigger") {
+            openBriscola();
+        } else {
+            baseUpdate();
+        }
+    };
+</script>
+
+</body>
+</html>
